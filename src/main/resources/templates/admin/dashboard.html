@@ -1,0 +1,987 @@
+<!doctype html>
+<html class="light" lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Admin Dashboard | SpringMVC</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/icon?family=Material+Icons+Round"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#4F46E5",
+              "background-light": "#F9FAFB",
+              "background-dark": "#111827",
+            },
+            fontFamily: {
+              display: ["Inter", "sans-serif"],
+            },
+            borderRadius: {
+              DEFAULT: "0.5rem",
+            },
+          },
+        },
+      };
+      // Initialize dark mode from localStorage
+      if (
+        localStorage.getItem("darkMode") === "true" ||
+        (!localStorage.getItem("darkMode") &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches)
+      ) {
+        document.documentElement.classList.add("dark");
+      }
+
+      function toggleDarkMode() {
+        document.documentElement.classList.toggle("dark");
+        localStorage.setItem(
+          "darkMode",
+          document.documentElement.classList.contains("dark"),
+        );
+      }
+    </script>
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .sidebar-item-active {
+        @apply bg-primary text-white;
+      }
+      .custom-scrollbar::-webkit-scrollbar {
+        width: 6px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 10px;
+      }
+      .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #374151;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 transition-colors duration-200"
+  >
+    <div class="flex h-screen overflow-hidden">
+      <!-- Sidebar -->
+      <aside class="hidden md:flex flex-col w-64 bg-slate-900 text-slate-300">
+        <div class="p-6 flex items-center gap-3">
+          <div
+            class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center"
+          >
+            <span class="material-icons-round text-white text-xl"
+              >shopping_bag</span
+            >
+          </div>
+          <h1 class="text-xl font-bold text-white tracking-tight">SpringMVC</h1>
+        </div>
+        <nav class="flex-1 px-4 space-y-1 overflow-y-auto custom-scrollbar">
+          <p
+            class="text-xs font-semibold text-slate-500 uppercase tracking-wider px-2 py-4"
+          >
+            Main Menu
+          </p>
+          <a
+            class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-primary text-white"
+            th:href="@{/admin/dashboard}"
+          >
+            <span class="material-icons-round text-lg">dashboard</span>
+            <span class="font-medium">Dashboard</span>
+          </a>
+          <a
+            class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"
+            th:href="@{/admin/categories}"
+          >
+            <span class="material-icons-round text-lg">category</span>
+            <span class="font-medium">Categories</span>
+          </a>
+          <a
+            class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"
+            th:href="@{/admin/products}"
+          >
+            <span class="material-icons-round text-lg">inventory_2</span>
+            <span class="font-medium">Products</span>
+          </a>
+          <a
+            class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"
+            th:href="@{/admin/orders}"
+          >
+            <span class="material-icons-round text-lg">receipt_long</span>
+            <span class="font-medium">Orders</span>
+          </a>
+          <a
+            class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"
+            th:href="@{/admin/users}"
+          >
+            <span class="material-icons-round text-lg">people</span>
+            <span class="font-medium">Users</span>
+          </a>
+          <p
+            class="text-xs font-semibold text-slate-500 uppercase tracking-wider px-2 py-6"
+          >
+            Secondary
+          </p>
+          <a
+            class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"
+            th:href="@{/}"
+          >
+            <span class="material-icons-round text-lg">storefront</span>
+            <span class="font-medium">View Store</span>
+          </a>
+          <a
+            class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"
+            th:href="@{/logout}"
+          >
+            <span class="material-icons-round text-lg">logout</span>
+            <span class="font-medium">Logout</span>
+          </a>
+        </nav>
+        <div class="p-4 border-t border-slate-800">
+          <div class="flex items-center gap-3 px-2">
+            <div
+              class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold"
+            >
+              <span
+                th:text="${#strings.substring(admin.email, 0, 1).toUpperCase()}"
+                >A</span
+              >
+            </div>
+            <div class="flex-1 overflow-hidden">
+              <p
+                class="text-sm font-semibold text-white truncate"
+                th:text="${admin.email}"
+              >
+                admin@example.com
+              </p>
+              <p
+                class="text-xs text-slate-500 truncate"
+                th:text="${admin.role}"
+              >
+                Admin
+              </p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <!-- Header -->
+        <header
+          class="h-16 flex items-center justify-between px-6 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors"
+        >
+          <div class="flex-1 flex items-center">
+            <h2 class="text-xl font-bold">Dashboard Overview</h2>
+          </div>
+          <div class="flex items-center gap-4">
+            <button
+              class="p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors"
+              onclick="toggleDarkMode()"
+            >
+              <span class="material-icons-round dark:hidden">dark_mode</span>
+              <span
+                class="material-icons-round hidden dark:block text-amber-400"
+                >light_mode</span
+              >
+            </button>
+            <div class="h-8 w-px bg-slate-200 dark:bg-slate-800 mx-2"></div>
+            <div class="flex items-center gap-2">
+              <div
+                class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold"
+              >
+                <span
+                  th:text="${#strings.substring(admin.email, 0, 1).toUpperCase()}"
+                  >A</span
+                >
+              </div>
+              <span class="text-sm font-medium" th:text="${admin.email}"
+                >Admin</span
+              >
+            </div>
+          </div>
+        </header>
+
+        <!-- Content Area -->
+        <div
+          class="flex-1 overflow-y-auto p-6 bg-slate-50 dark:bg-slate-950 custom-scrollbar transition-colors"
+        >
+          <div class="max-w-7xl mx-auto space-y-8">
+            <!-- Page Header -->
+            <div
+              class="flex flex-col md:flex-row md:items-center justify-between gap-4"
+            >
+              <div>
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">
+                  Admin Dashboard Overview
+                </h2>
+                <p class="text-slate-500 dark:text-slate-400">
+                  Welcome back! Here's what's happening today.
+                </p>
+              </div>
+              <div class="flex items-center gap-3">
+                <button
+                  class="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <span class="material-icons-round text-lg"
+                    >calendar_today</span
+                  >
+                  <span>Past 30 Days</span>
+                </button>
+                <button
+                  class="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium shadow-sm hover:opacity-90 transition-opacity"
+                >
+                  <span class="material-icons-round text-lg"
+                    >file_download</span
+                  >
+                  <span>Export Report</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div
+                class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors"
+              >
+                <div class="flex items-center justify-between mb-4">
+                  <div
+                    class="w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center"
+                  >
+                    <span
+                      class="material-icons-round text-green-600 dark:text-green-400"
+                      >payments</span
+                    >
+                  </div>
+                  <span
+                    class="text-xs font-semibold text-green-600 bg-green-50 dark:bg-green-900/20 px-2 py-1 rounded-full"
+                    >Total</span
+                  >
+                </div>
+                <p
+                  class="text-sm text-slate-500 dark:text-slate-400 font-medium"
+                >
+                  Total Revenue
+                </p>
+                <h3
+                  class="text-2xl font-bold mt-1"
+                  th:text="'$' + ${#numbers.formatDecimal(totalRevenue, 1, 2)}"
+                >
+                  $0.00
+                </h3>
+              </div>
+
+              <div
+                class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors"
+              >
+                <div class="flex items-center justify-between mb-4">
+                  <div
+                    class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center"
+                  >
+                    <span
+                      class="material-icons-round text-blue-600 dark:text-blue-400"
+                      >shopping_cart</span
+                    >
+                  </div>
+                  <span
+                    class="text-xs font-semibold text-blue-600 bg-blue-50 dark:bg-blue-900/20 px-2 py-1 rounded-full"
+                    th:text="${totalOrders}"
+                    >0</span
+                  >
+                </div>
+                <p
+                  class="text-sm text-slate-500 dark:text-slate-400 font-medium"
+                >
+                  Total Orders
+                </p>
+                <h3 class="text-2xl font-bold mt-1" th:text="${totalOrders}">
+                  0
+                </h3>
+              </div>
+
+              <div
+                class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors"
+              >
+                <div class="flex items-center justify-between mb-4">
+                  <div
+                    class="w-10 h-10 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center"
+                  >
+                    <span
+                      class="material-icons-round text-purple-600 dark:text-purple-400"
+                      >group</span
+                    >
+                  </div>
+                  <span
+                    class="text-xs font-semibold text-purple-600 bg-purple-50 dark:bg-purple-900/20 px-2 py-1 rounded-full"
+                    th:text="${totalUsers}"
+                    >0</span
+                  >
+                </div>
+                <p
+                  class="text-sm text-slate-500 dark:text-slate-400 font-medium"
+                >
+                  Active Users
+                </p>
+                <h3 class="text-2xl font-bold mt-1" th:text="${totalUsers}">
+                  0
+                </h3>
+              </div>
+
+              <div
+                class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors"
+              >
+                <div class="flex items-center justify-between mb-4">
+                  <div
+                    class="w-10 h-10 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center"
+                  >
+                    <span
+                      class="material-icons-round text-orange-600 dark:text-orange-400"
+                      >inventory</span
+                    >
+                  </div>
+                  <span
+                    class="text-xs font-semibold text-orange-600 bg-orange-50 dark:bg-orange-900/20 px-2 py-1 rounded-full"
+                    th:text="${totalProducts}"
+                    >0</span
+                  >
+                </div>
+                <p
+                  class="text-sm text-slate-500 dark:text-slate-400 font-medium"
+                >
+                  Total Products
+                </p>
+                <h3 class="text-2xl font-bold mt-1" th:text="${totalProducts}">
+                  0
+                </h3>
+              </div>
+            </div>
+
+            <!-- Charts Row 1: Revenue & Orders Line Chart + Order Status Doughnut -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <!-- Revenue & Orders Chart (spans 2 columns) -->
+              <div
+                class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 transition-colors"
+              >
+                <div class="flex items-center justify-between mb-6">
+                  <div>
+                    <h4 class="text-lg font-bold">Revenue & Orders</h4>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">
+                      Last 6 months performance
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-4 text-sm">
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-3 h-3 rounded-full bg-indigo-500"></span>
+                      <span class="text-slate-500 dark:text-slate-400"
+                        >Revenue</span
+                      >
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                      <span class="text-slate-500 dark:text-slate-400"
+                        >Orders</span
+                      >
+                    </div>
+                  </div>
+                </div>
+                <div class="relative" style="height: 320px">
+                  <canvas id="revenueChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Order Status Doughnut Chart -->
+              <div
+                class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 transition-colors"
+              >
+                <div class="mb-6">
+                  <h4 class="text-lg font-bold">Order Status</h4>
+                  <p class="text-sm text-slate-500 dark:text-slate-400">
+                    Distribution overview
+                  </p>
+                </div>
+                <div
+                  class="relative flex items-center justify-center"
+                  style="height: 260px"
+                >
+                  <canvas id="orderStatusChart"></canvas>
+                </div>
+                <div
+                  class="mt-4 grid grid-cols-2 gap-2"
+                  id="orderStatusLegend"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Charts Row 2: Products by Category + Top Selling Products -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- Products by Category Bar Chart -->
+              <div
+                class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 transition-colors"
+              >
+                <div class="mb-6">
+                  <h4 class="text-lg font-bold">Products by Category</h4>
+                  <p class="text-sm text-slate-500 dark:text-slate-400">
+                    Category-wise product distribution
+                  </p>
+                </div>
+                <div class="relative" style="height: 300px">
+                  <canvas id="categoryChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Top Selling Products -->
+              <div
+                class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 transition-colors"
+              >
+                <div class="mb-6">
+                  <h4 class="text-lg font-bold">Top Selling Products</h4>
+                  <p class="text-sm text-slate-500 dark:text-slate-400">
+                    Best performers by quantity sold
+                  </p>
+                </div>
+                <div class="relative" style="height: 300px">
+                  <canvas id="topProductsChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Orders Table -->
+            <div
+              class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors"
+            >
+              <div
+                class="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between"
+              >
+                <h4 class="text-lg font-bold">Recent Orders</h4>
+                <a
+                  th:href="@{/admin/orders}"
+                  class="text-sm font-semibold text-primary hover:underline"
+                  >View All</a
+                >
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 dark:bg-slate-800/50">
+                      <th
+                        class="px-6 py-3 text-xs font-semibold text-slate-500 uppercase"
+                      >
+                        Order ID
+                      </th>
+                      <th
+                        class="px-6 py-3 text-xs font-semibold text-slate-500 uppercase"
+                      >
+                        Customer
+                      </th>
+                      <th
+                        class="px-6 py-3 text-xs font-semibold text-slate-500 uppercase"
+                      >
+                        Status
+                      </th>
+                      <th
+                        class="px-6 py-3 text-xs font-semibold text-slate-500 uppercase"
+                      >
+                        Date
+                      </th>
+                      <th
+                        class="px-6 py-3 text-xs font-semibold text-slate-500 uppercase text-right"
+                      >
+                        Amount
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    class="divide-y divide-slate-100 dark:divide-slate-800"
+                  >
+                    <tr th:if="${#lists.isEmpty(recentOrders)}">
+                      <td
+                        colspan="5"
+                        class="px-6 py-8 text-center text-slate-500"
+                      >
+                        No recent orders
+                      </td>
+                    </tr>
+                    <tr th:each="order : ${recentOrders}">
+                      <td class="px-6 py-4 text-sm font-medium">
+                        <a
+                          th:href="@{/admin/orders/{id}(id=${order.id})}"
+                          class="text-primary hover:underline"
+                          th:text="${order.code}"
+                          >#ORD-000</a
+                        >
+                      </td>
+                      <td class="px-6 py-4">
+                        <div class="flex items-center gap-2">
+                          <div
+                            class="w-8 h-8 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center text-xs font-bold text-primary"
+                          >
+                            <span
+                              th:if="${order.firstName != null}"
+                              th:text="${#strings.substring(order.firstName, 0, 1).toUpperCase()}"
+                              >U</span
+                            >
+                            <span th:unless="${order.firstName != null}"
+                              >U</span
+                            >
+                          </div>
+                          <span
+                            class="text-sm font-medium"
+                            th:text="${order.firstName != null ? order.firstName + ' ' + order.lastName : order.email}"
+                            >Customer</span
+                          >
+                        </div>
+                      </td>
+                      <td class="px-6 py-4">
+                        <span
+                          th:classappend="${order.status == 'Delivered' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : order.status == 'Shipped' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' : order.status == 'Processing' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'}"
+                          class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
+                          th:text="${order.status}"
+                          >Processing</span
+                        >
+                      </td>
+                      <td
+                        class="px-6 py-4 text-sm text-slate-600 dark:text-slate-400"
+                        th:text="${#temporals.format(order.createdAt, 'MMM dd, yyyy')}"
+                      >
+                        Date
+                      </td>
+                      <td
+                        class="px-6 py-4 text-sm font-semibold text-right"
+                        th:text="'$' + ${#numbers.formatDecimal(order.totalPrice, 1, 2)}"
+                      >
+                        $0.00
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <footer
+              class="mt-12 text-center text-sm text-slate-400 dark:text-slate-600 pb-6"
+            >
+              © 2024 SpringMVC E-commerce. All rights reserved.
+            </footer>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script th:inline="javascript">
+      /*<![CDATA[*/
+      document.addEventListener("DOMContentLoaded", function () {
+        const isDark = document.documentElement.classList.contains("dark");
+        const gridColor = isDark
+          ? "rgba(148, 163, 184, 0.1)"
+          : "rgba(203, 213, 225, 0.5)";
+        const textColor = isDark ? "#94a3b8" : "#64748b";
+
+        Chart.defaults.color = textColor;
+        Chart.defaults.font.family = "'Inter', sans-serif";
+
+        // ============= 1. Revenue & Orders Line Chart =============
+        const monthLabels = /*[[${monthLabels}]]*/ [];
+        const monthlyRevenue = /*[[${monthlyRevenue}]]*/ [];
+        const monthlyOrders = /*[[${monthlyOrders}]]*/ [];
+
+        const revenueCtx = document
+          .getElementById("revenueChart")
+          .getContext("2d");
+
+        const revenueGradient = revenueCtx.createLinearGradient(0, 0, 0, 320);
+        revenueGradient.addColorStop(0, "rgba(99, 102, 241, 0.3)");
+        revenueGradient.addColorStop(1, "rgba(99, 102, 241, 0.0)");
+
+        const ordersGradient = revenueCtx.createLinearGradient(0, 0, 0, 320);
+        ordersGradient.addColorStop(0, "rgba(16, 185, 129, 0.2)");
+        ordersGradient.addColorStop(1, "rgba(16, 185, 129, 0.0)");
+
+        new Chart(revenueCtx, {
+          type: "line",
+          data: {
+            labels: monthLabels,
+            datasets: [
+              {
+                label: "Revenue ($)",
+                data: monthlyRevenue,
+                borderColor: "#6366f1",
+                backgroundColor: revenueGradient,
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: "#6366f1",
+                pointBorderColor: "#fff",
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                yAxisID: "y",
+              },
+              {
+                label: "Orders",
+                data: monthlyOrders,
+                borderColor: "#10b981",
+                backgroundColor: ordersGradient,
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: "#10b981",
+                pointBorderColor: "#fff",
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                yAxisID: "y1",
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+              mode: "index",
+              intersect: false,
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: isDark ? "#1e293b" : "#fff",
+                titleColor: isDark ? "#f1f5f9" : "#1e293b",
+                bodyColor: isDark ? "#cbd5e1" : "#475569",
+                borderColor: isDark ? "#334155" : "#e2e8f0",
+                borderWidth: 1,
+                padding: 12,
+                cornerRadius: 8,
+                boxPadding: 6,
+                usePointStyle: true,
+                callbacks: {
+                  label: function (context) {
+                    if (context.datasetIndex === 0) {
+                      return (
+                        " Revenue: $" +
+                        context.parsed.y.toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                        })
+                      );
+                    }
+                    return " Orders: " + context.parsed.y;
+                  },
+                },
+              },
+            },
+            scales: {
+              x: {
+                grid: { color: gridColor, drawBorder: false },
+                ticks: { font: { size: 12 } },
+              },
+              y: {
+                type: "linear",
+                display: true,
+                position: "left",
+                grid: { color: gridColor, drawBorder: false },
+                ticks: {
+                  font: { size: 12 },
+                  callback: function (value) {
+                    return "$" + value.toLocaleString();
+                  },
+                },
+                title: {
+                  display: true,
+                  text: "Revenue ($)",
+                  font: { size: 12 },
+                },
+              },
+              y1: {
+                type: "linear",
+                display: true,
+                position: "right",
+                grid: { drawOnChartArea: false },
+                ticks: {
+                  font: { size: 12 },
+                  stepSize: 1,
+                },
+                title: { display: true, text: "Orders", font: { size: 12 } },
+              },
+            },
+          },
+        });
+
+        // ============= 2. Order Status Doughnut =============
+        const orderStatusLabels = /*[[${orderStatusLabels}]]*/ [];
+        const orderStatusData = /*[[${orderStatusData}]]*/ [];
+
+        const statusColors = {
+          Processing: { bg: "#f59e0b", light: "rgba(245, 158, 11, 0.15)" },
+          Shipped: { bg: "#3b82f6", light: "rgba(59, 130, 246, 0.15)" },
+          Delivered: { bg: "#10b981", light: "rgba(16, 185, 129, 0.15)" },
+          Cancelled: { bg: "#ef4444", light: "rgba(239, 68, 68, 0.15)" },
+        };
+        const defaultColors = ["#8b5cf6", "#ec4899", "#06b6d4", "#84cc16"];
+
+        const bgColors = orderStatusLabels.map((label, i) =>
+          statusColors[label]
+            ? statusColors[label].bg
+            : defaultColors[i % defaultColors.length],
+        );
+
+        const statusCtx = document
+          .getElementById("orderStatusChart")
+          .getContext("2d");
+        new Chart(statusCtx, {
+          type: "doughnut",
+          data: {
+            labels: orderStatusLabels,
+            datasets: [
+              {
+                data: orderStatusData,
+                backgroundColor: bgColors,
+                borderColor: isDark ? "#0f172a" : "#ffffff",
+                borderWidth: 4,
+                hoverBorderWidth: 2,
+                hoverOffset: 8,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "65%",
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: isDark ? "#1e293b" : "#fff",
+                titleColor: isDark ? "#f1f5f9" : "#1e293b",
+                bodyColor: isDark ? "#cbd5e1" : "#475569",
+                borderColor: isDark ? "#334155" : "#e2e8f0",
+                borderWidth: 1,
+                padding: 12,
+                cornerRadius: 8,
+                callbacks: {
+                  label: function (context) {
+                    const total = context.dataset.data.reduce(
+                      (a, b) => a + b,
+                      0,
+                    );
+                    const percentage = ((context.parsed / total) * 100).toFixed(
+                      1,
+                    );
+                    return (
+                      " " +
+                      context.label +
+                      ": " +
+                      context.parsed +
+                      " (" +
+                      percentage +
+                      "%)"
+                    );
+                  },
+                },
+              },
+            },
+          },
+        });
+
+        // Custom legend for order status
+        const legendContainer = document.getElementById("orderStatusLegend");
+        orderStatusLabels.forEach((label, i) => {
+          const total = orderStatusData.reduce((a, b) => a + b, 0);
+          const percentage =
+            total > 0 ? ((orderStatusData[i] / total) * 100).toFixed(0) : 0;
+          const div = document.createElement("div");
+          div.className =
+            "flex items-center gap-2 p-2 rounded-lg " +
+            (isDark ? "bg-slate-800/50" : "bg-slate-50");
+          div.innerHTML =
+            '<span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color:' +
+            bgColors[i] +
+            '"></span>' +
+            '<div class="min-w-0"><p class="text-xs font-medium truncate">' +
+            label +
+            "</p>" +
+            '<p class="text-xs text-slate-400">' +
+            orderStatusData[i] +
+            " (" +
+            percentage +
+            "%)</p></div>";
+          legendContainer.appendChild(div);
+        });
+
+        // ============= 3. Products by Category Bar Chart =============
+        const categoryLabels = /*[[${categoryLabels}]]*/ [];
+        const categoryProductCounts = /*[[${categoryProductCounts}]]*/ [];
+
+        const categoryColors = [
+          "#6366f1",
+          "#8b5cf6",
+          "#a855f7",
+          "#d946ef",
+          "#ec4899",
+          "#f43f5e",
+          "#f97316",
+          "#eab308",
+          "#22c55e",
+          "#06b6d4",
+        ];
+
+        const catCtx = document
+          .getElementById("categoryChart")
+          .getContext("2d");
+        new Chart(catCtx, {
+          type: "bar",
+          data: {
+            labels: categoryLabels,
+            datasets: [
+              {
+                label: "Products",
+                data: categoryProductCounts,
+                backgroundColor: categoryLabels.map((_, i) => {
+                  const color = categoryColors[i % categoryColors.length];
+                  return color + "33";
+                }),
+                borderColor: categoryLabels.map(
+                  (_, i) => categoryColors[i % categoryColors.length],
+                ),
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+                barPercentage: 0.6,
+                categoryPercentage: 0.7,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: "x",
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: isDark ? "#1e293b" : "#fff",
+                titleColor: isDark ? "#f1f5f9" : "#1e293b",
+                bodyColor: isDark ? "#cbd5e1" : "#475569",
+                borderColor: isDark ? "#334155" : "#e2e8f0",
+                borderWidth: 1,
+                padding: 12,
+                cornerRadius: 8,
+                callbacks: {
+                  label: function (context) {
+                    return " " + context.parsed.y + " products";
+                  },
+                },
+              },
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { font: { size: 11 }, maxRotation: 45, minRotation: 0 },
+              },
+              y: {
+                grid: { color: gridColor, drawBorder: false },
+                ticks: { font: { size: 12 }, stepSize: 1 },
+                beginAtZero: true,
+              },
+            },
+          },
+        });
+
+        // ============= 4. Top Selling Products Horizontal Bar =============
+        const topProductLabels = /*[[${topProductLabels}]]*/ [];
+        const topProductQuantities = /*[[${topProductQuantities}]]*/ [];
+
+        const topCtx = document
+          .getElementById("topProductsChart")
+          .getContext("2d");
+
+        const topColors = [
+          "#6366f1",
+          "#8b5cf6",
+          "#a855f7",
+          "#d946ef",
+          "#ec4899",
+        ];
+
+        new Chart(topCtx, {
+          type: "bar",
+          data: {
+            labels: topProductLabels.map((label) =>
+              label.length > 25 ? label.substring(0, 25) + "..." : label,
+            ),
+            datasets: [
+              {
+                label: "Quantity Sold",
+                data: topProductQuantities,
+                backgroundColor: topProductLabels.map(
+                  (_, i) => topColors[i % topColors.length] + "33",
+                ),
+                borderColor: topProductLabels.map(
+                  (_, i) => topColors[i % topColors.length],
+                ),
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+                barPercentage: 0.6,
+                categoryPercentage: 0.8,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: "y",
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: isDark ? "#1e293b" : "#fff",
+                titleColor: isDark ? "#f1f5f9" : "#1e293b",
+                bodyColor: isDark ? "#cbd5e1" : "#475569",
+                borderColor: isDark ? "#334155" : "#e2e8f0",
+                borderWidth: 1,
+                padding: 12,
+                cornerRadius: 8,
+                callbacks: {
+                  title: function (items) {
+                    const idx = items[0].dataIndex;
+                    return topProductLabels[idx];
+                  },
+                  label: function (context) {
+                    return " Sold: " + context.parsed.x + " units";
+                  },
+                },
+              },
+            },
+            scales: {
+              x: {
+                grid: { color: gridColor, drawBorder: false },
+                ticks: { font: { size: 12 }, stepSize: 1 },
+                beginAtZero: true,
+              },
+              y: {
+                grid: { display: false },
+                ticks: { font: { size: 12, weight: "500" } },
+              },
+            },
+          },
+        });
+
+        // ============= Dark Mode Reactivity =============
+        const darkModeObserver = new MutationObserver(function () {
+          location.reload();
+        });
+        darkModeObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ["class"],
+        });
+      });
+      /*]]>*/
+    </script>
+  </body>
+</html>

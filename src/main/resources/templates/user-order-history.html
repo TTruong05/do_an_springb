@@ -1,0 +1,426 @@
+<!doctype html>
+
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>User Order History | ShopSpring</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#135bec",
+              "background-light": "#f6f6f8",
+              "background-dark": "#101622",
+            },
+            fontFamily: {
+              display: ["Inter"],
+            },
+            borderRadius: {
+              DEFAULT: "0.25rem",
+              lg: "0.5rem",
+              xl: "0.75rem",
+              full: "9999px",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      .material-symbols-outlined {
+        font-variation-settings:
+          "FILL" 0,
+          "wght" 400,
+          "GRAD" 0,
+          "opsz" 24;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 antialiased"
+  >
+    <div
+      class="relative flex h-auto min-h-screen w-full flex-col overflow-x-hidden"
+    >
+      <div class="layout-container flex h-full grow flex-col">
+        <!-- Top Navigation Bar -->
+        <header
+          class="sticky top-0 z-50 flex items-center justify-between whitespace-nowrap border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-6 lg:px-10 py-3"
+        >
+          <div class="flex items-center gap-8">
+            <a th:href="@{/}" class="flex items-center gap-3 text-primary hover:opacity-80 transition-opacity">
+              <div
+                class="size-8 flex items-center justify-center bg-primary rounded-lg text-white"
+              >
+                <span class="material-symbols-outlined">shopping_basket</span>
+              </div>
+              <h2
+                class="text-slate-900 dark:text-white text-xl font-bold leading-tight tracking-tight"
+              >
+                ShopSpring
+              </h2>
+            </a>
+            <form th:action="@{/products}" method="get" class="hidden md:flex flex-col min-w-40 h-10 max-w-64">
+              <div
+                class="flex w-full flex-1 items-stretch rounded-lg h-full overflow-hidden border border-slate-200 dark:border-slate-700"
+              >
+                <div
+                  class="text-slate-500 bg-slate-50 dark:bg-slate-800 flex items-center justify-center pl-4"
+                >
+                  <span class="material-symbols-outlined text-[20px]"
+                    >search</span
+                  >
+                </div>
+                <input
+                  type="text"
+                  name="search"
+                  class="form-input flex w-full min-w-0 flex-1 border-none bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-0 placeholder:text-slate-400 text-sm"
+                  placeholder="Search products..."
+                  value=""
+                />
+              </div>
+            </form>
+          </div>
+          <div class="flex flex-1 justify-end gap-6 items-center">
+            <nav class="hidden md:flex items-center gap-6">
+              <a
+                class="text-slate-600 dark:text-slate-300 text-sm font-medium hover:text-primary transition-colors"
+                th:href="@{/}"
+                >Home</a
+              >
+              <div class="relative group">
+                <button
+                  class="text-slate-600 dark:text-slate-300 text-sm font-medium hover:text-primary transition-colors flex items-center gap-1"
+                >
+                  Categories
+                  <span class="material-symbols-outlined text-[18px]">expand_more</span>
+                </button>
+                <div class="absolute top-full left-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-lg shadow-lg border border-slate-200 dark:border-slate-800 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all">
+                  <a
+                    th:each="category : ${categories}"
+                    th:href="@{/products(categoryId=${category.id})}"
+                    th:text="${category.name}"
+                    class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 first:rounded-t-lg last:rounded-b-lg"
+                  >Category</a>
+                </div>
+              </div>
+            </nav>
+            <div class="flex gap-2">
+              <a
+                th:href="@{/cart}"
+                class="relative flex items-center justify-center rounded-lg h-10 w-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-primary/10 transition-colors"
+              >
+                <span class="material-symbols-outlined">shopping_cart</span>
+                <span th:if="${cartItemCount > 0}" th:text="${cartItemCount}" class="absolute -top-1 -right-1 bg-primary text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">0</span>
+              </a>
+            </div>
+            <div th:if="${user != null}">
+              <a th:href="@{/orders}"
+                class="h-10 w-10 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center hover:bg-primary/30 transition-colors cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-primary">person</span>
+              </a>
+            </div>
+            <div th:unless="${user != null}">
+              <a th:href="@{/login}"
+                class="flex items-center justify-center rounded-lg h-10 px-4 bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors"
+              >
+                Login
+              </a>
+            </div>
+          </div>
+        </header>
+        <main class="flex-1 max-w-7xl mx-auto w-full px-4 lg:px-10 py-8">
+          <div class="flex flex-col lg:flex-row gap-8">
+            <!-- Sidebar Navigation -->
+            <aside class="w-full lg:w-64 flex flex-col gap-6">
+              <div
+                class="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800"
+              >
+                <div class="flex flex-col items-center text-center gap-3 mb-8">
+                  <div
+                    class="size-20 rounded-full bg-primary/10 border-4 border-white dark:border-slate-800 shadow-sm flex items-center justify-center"
+                  >
+                    <span
+                      class="material-symbols-outlined text-3xl text-primary"
+                      >person</span
+                    >
+                  </div>
+                  <div class="flex flex-col">
+                    <h1
+                      class="text-slate-900 dark:text-white text-lg font-bold"
+                      th:text="${user.email}"
+                    >
+                      User
+                    </h1>
+                    <p
+                      class="text-slate-500 dark:text-slate-400 text-sm"
+                      th:text="${user.role}"
+                    >
+                      Customer
+                    </p>
+                  </div>
+                </div>
+                <nav class="flex flex-col gap-1">
+                  <a
+                    class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                    href="#"
+                  >
+                    <span class="material-symbols-outlined">person</span>
+                    <span class="text-sm font-semibold">Profile</span>
+                  </a>
+                  <a
+                    class="flex items-center gap-3 px-4 py-2.5 rounded-lg bg-primary/10 text-primary"
+                    th:href="@{/orders}"
+                  >
+                    <span
+                      class="material-symbols-outlined"
+                      style="font-variation-settings: &quot;FILL&quot; 1"
+                      >package</span
+                    >
+                    <span class="text-sm font-bold">My Orders</span>
+                  </a>
+                  <a
+                    class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                    href="#"
+                  >
+                    <span class="material-symbols-outlined">settings</span>
+                    <span class="text-sm font-semibold">Settings</span>
+                  </a>
+                  <div
+                    class="my-4 border-t border-slate-100 dark:border-slate-800"
+                  ></div>
+                  <a
+                    class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
+                    th:href="@{/logout}"
+                  >
+                    <span class="material-symbols-outlined">logout</span>
+                    <span class="text-sm font-semibold">Logout</span>
+                  </a>
+                </nav>
+              </div>
+            </aside>
+            <!-- Main Content -->
+            <section class="flex-1 flex flex-col gap-6">
+              <div
+                class="flex flex-col md:flex-row md:items-end justify-between gap-4"
+              >
+                <div class="flex flex-col gap-1">
+                  <h2
+                    class="text-3xl font-black text-slate-900 dark:text-white tracking-tight"
+                  >
+                    Order History
+                  </h2>
+                  <p class="text-slate-500 dark:text-slate-400">
+                    <span th:text="${orders.totalElements}">0</span> total
+                    orders
+                  </p>
+                </div>
+              </div>
+              <!-- Filter Tabs -->
+              <div
+                class="border-b border-slate-200 dark:border-slate-800 flex gap-8"
+              >
+                <a
+                  th:classappend="${selectedStatus == null} ? 'border-b-2 border-primary text-primary pb-3 text-sm font-bold' : 'border-b-2 border-transparent text-slate-500 dark:text-slate-400 pb-3 text-sm font-semibold hover:text-slate-700 dark:hover:text-slate-200'"
+                  th:href="@{/orders}"
+                  >All Orders</a
+                >
+                <a
+                  th:classappend="${selectedStatus == 'PENDING'} ? 'border-b-2 border-primary text-primary pb-3 text-sm font-bold' : 'border-b-2 border-transparent text-slate-500 dark:text-slate-400 pb-3 text-sm font-semibold hover:text-slate-700 dark:hover:text-slate-200'"
+                  th:href="@{/orders(status='PENDING')}"
+                  >Processing</a
+                >
+                <a
+                  th:classappend="${selectedStatus == 'SHIPPED'} ? 'border-b-2 border-primary text-primary pb-3 text-sm font-bold' : 'border-b-2 border-transparent text-slate-500 dark:text-slate-400 pb-3 text-sm font-semibold hover:text-slate-700 dark:hover:text-slate-200'"
+                  th:href="@{/orders(status='SHIPPED')}"
+                  >Shipped</a
+                >
+                <a
+                  th:classappend="${selectedStatus == 'DELIVERED'} ? 'border-b-2 border-primary text-primary pb-3 text-sm font-bold' : 'border-b-2 border-transparent text-slate-500 dark:text-slate-400 pb-3 text-sm font-semibold hover:text-slate-700 dark:hover:text-slate-200'"
+                  th:href="@{/orders(status='DELIVERED')}"
+                  >Delivered</a
+                >
+              </div>
+              <!-- Orders Table -->
+              <div
+                class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm"
+              >
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-slate-50 dark:bg-slate-800/50">
+                        <th
+                          class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                        >
+                          Order Code
+                        </th>
+                        <th
+                          class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                        >
+                          Date
+                        </th>
+                        <th
+                          class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                        >
+                          Status
+                        </th>
+                        <th
+                          class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                        >
+                          Total Price
+                        </th>
+                        <th
+                          class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right"
+                        >
+                          Action
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody
+                      class="divide-y divide-slate-100 dark:divide-slate-800"
+                    >
+                      <!-- No Orders Message -->
+                      <tr th:if="${orders.totalElements == 0}">
+                        <td colspan="5" class="px-6 py-12 text-center">
+                          <div class="flex flex-col items-center gap-3">
+                            <span class="material-symbols-outlined text-5xl text-slate-300">shopping_bag</span>
+                            <p class="text-slate-500">No orders found</p>
+                          </div>
+                        </td>
+                      </tr>
+                      <!-- Order Rows -->
+                      <tr
+                        th:each="order : ${orders.content}"
+                        class="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors"
+                      >
+                        <td class="px-6 py-5">
+                          <span
+                            class="text-sm font-bold text-slate-900 dark:text-white"
+                            th:text="${order.code}"
+                            >#ORD-00000</span
+                          >
+                        </td>
+                        <td class="px-6 py-5">
+                          <span
+                            class="text-sm text-slate-600 dark:text-slate-400"
+                            th:text="${#temporals.format(order.createdAt, 'MMM dd, yyyy')}"
+                            >Jan 01, 2024</span
+                          >
+                        </td>
+                        <td class="px-6 py-5">
+                          <span
+                            th:classappend="${order.status == 'DELIVERED' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : order.status == 'SHIPPED' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' : order.status == 'PENDING' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'}"
+                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                            th:text="${order.status}"
+                          >
+                            Status
+                          </span>
+                        </td>
+                        <td class="px-6 py-5">
+                          <span
+                            class="text-sm font-semibold text-slate-900 dark:text-white"
+                            th:text="'$' + ${#numbers.formatDecimal(order.totalPrice, 1, 2)}"
+                            >$0.00</span
+                          >
+                        </td>
+                        <td class="px-6 py-5 text-right">
+                          <a
+                            th:href="@{/orders/{id}(id=${order.id})}"
+                            class="text-primary text-sm font-bold hover:underline"
+                          >
+                            View Details
+                          </a>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <!-- Pagination -->
+                <div
+                  class="px-6 py-4 bg-slate-50 dark:bg-slate-800/30 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between"
+                >
+                  <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Showing <span th:text="${orders.numberOfElements}">0</span> of <span th:text="${orders.totalElements}">0</span> orders
+                  </p>
+                  <div class="flex gap-2">
+                    <a
+                      th:if="${orders.hasPrevious()}"
+                      th:href="@{/orders(page=${orders.number - 1}, size=${orders.size}, status=${selectedStatus})}"
+                      class="px-3 py-1 rounded border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-700"
+                    >
+                      Previous
+                    </a>
+                    <button
+                      th:unless="${orders.hasPrevious()}"
+                      class="px-3 py-1 rounded border border-slate-200 dark:border-slate-700 text-xs font-bold opacity-50 cursor-not-allowed"
+                      disabled
+                    >
+                      Previous
+                    </button>
+                    <a
+                      th:if="${orders.hasNext()}"
+                      th:href="@{/orders(page=${orders.number + 1}, size=${orders.size}, status=${selectedStatus})}"
+                      class="px-3 py-1 rounded bg-primary text-white text-xs font-bold hover:bg-primary/90"
+                    >
+                      Next
+                    </a>
+                    <button
+                      th:unless="${orders.hasNext()}"
+                      class="px-3 py-1 rounded bg-slate-300 dark:bg-slate-700 text-white text-xs font-bold opacity-50 cursor-not-allowed"
+                      disabled
+                    >
+                      Next
+                    </button>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <!-- Empty state placeholder or promo -->
+              <div
+                class="rounded-xl bg-primary/5 border-2 border-dashed border-primary/20 p-8 flex flex-col items-center justify-center text-center gap-4"
+              >
+                <div
+                  class="size-12 rounded-full bg-primary/10 flex items-center justify-center text-primary"
+                >
+                  <span class="material-symbols-outlined text-3xl">redeem</span>
+                </div>
+                <div class="flex flex-col">
+                  <h3 class="font-bold text-slate-900 dark:text-white">
+                    Expecting another package?
+                  </h3>
+                  <p
+                    class="text-sm text-slate-500 dark:text-slate-400 max-w-sm"
+                  >
+                    Orders typically appear in your history within minutes of
+                    purchase. If you don't see one, please contact support.
+                  </p>
+                </div>
+                <button
+                  class="bg-primary text-white px-6 py-2 rounded-lg text-sm font-bold hover:bg-primary/90 transition-colors"
+                >
+                  Contact Support
+                </button>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

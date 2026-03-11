@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title th:text="${product.name} + ' - ShopSpring'">
+      Product Details - ShopSpring
+    </title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#135bec",
+              "background-light": "#f6f6f8",
+              "background-dark": "#101622",
+            },
+            fontFamily: {
+              display: ["Inter"],
+            },
+            borderRadius: {
+              DEFAULT: "0.25rem",
+              lg: "0.5rem",
+              xl: "0.75rem",
+              full: "9999px",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .material-symbols-outlined {
+        font-variation-settings:
+          "FILL" 0,
+          "wght" 400,
+          "GRAD" 0,
+          "opsz" 24;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-display"
+  >
+    <div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
+      <!-- Top Navigation Bar -->
+      <header
+        class="sticky top-0 z-50 flex items-center justify-between whitespace-nowrap border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-6 lg:px-10 py-3"
+      >
+        <div class="flex items-center gap-8">
+          <a
+            th:href="@{/}"
+            class="flex items-center gap-3 text-primary hover:opacity-80 transition-opacity"
+          >
+            <div
+              class="size-8 flex items-center justify-center bg-primary rounded-lg text-white"
+            >
+              <span class="material-symbols-outlined">shopping_basket</span>
+            </div>
+            <h2
+              class="text-slate-900 dark:text-white text-xl font-bold leading-tight tracking-tight"
+            >
+              ShopSpring
+            </h2>
+          </a>
+          <form
+            th:action="@{/products}"
+            method="get"
+            class="hidden md:flex flex-col min-w-40 h-10 max-w-64"
+          >
+            <div
+              class="flex w-full flex-1 items-stretch rounded-lg h-full overflow-hidden border border-slate-200 dark:border-slate-700"
+            >
+              <div
+                class="text-slate-500 bg-slate-50 dark:bg-slate-800 flex items-center justify-center pl-4"
+              >
+                <span class="material-symbols-outlined text-[20px]"
+                  >search</span
+                >
+              </div>
+              <input
+                type="text"
+                name="search"
+                class="form-input flex w-full min-w-0 flex-1 border-none bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-0 placeholder:text-slate-400 text-sm"
+                placeholder="Search products..."
+                value=""
+              />
+            </div>
+          </form>
+        </div>
+        <div class="flex flex-1 justify-end gap-6 items-center">
+          <nav class="hidden md:flex items-center gap-6">
+            <a
+              class="text-slate-600 dark:text-slate-300 text-sm font-medium hover:text-primary transition-colors"
+              th:href="@{/}"
+              >Home</a
+            >
+            <div class="relative group">
+              <button
+                class="text-slate-600 dark:text-slate-300 text-sm font-medium hover:text-primary transition-colors flex items-center gap-1"
+              >
+                Categories
+                <span class="material-symbols-outlined text-[18px]"
+                  >expand_more</span
+                >
+              </button>
+              <div
+                class="absolute top-full left-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-lg shadow-lg border border-slate-200 dark:border-slate-800 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all"
+              >
+                <a
+                  th:each="category : ${categories}"
+                  th:href="@{/products(categoryId=${category.id})}"
+                  th:text="${category.name}"
+                  class="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 first:rounded-t-lg last:rounded-b-lg"
+                  >Category</a
+                >
+              </div>
+            </div>
+          </nav>
+          <div class="flex gap-2">
+            <a
+              th:href="@{/cart}"
+              class="relative flex items-center justify-center rounded-lg h-10 w-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-primary/10 transition-colors"
+            >
+              <span class="material-symbols-outlined">shopping_cart</span>
+              <span
+                th:if="${cartItemCount > 0}"
+                th:text="${cartItemCount}"
+                class="absolute -top-1 -right-1 bg-primary text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center"
+                >0</span
+              >
+            </a>
+          </div>
+          <div th:if="${user != null}">
+            <a
+              th:href="@{/orders}"
+              class="h-10 w-10 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center hover:bg-primary/30 transition-colors cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-primary">person</span>
+            </a>
+          </div>
+          <div th:unless="${user != null}">
+            <a
+              th:href="@{/login}"
+              class="flex items-center justify-center rounded-lg h-10 px-4 bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors"
+            >
+              Login
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main
+        class="flex-1 w-full max-w-[1280px] mx-auto px-6 md:px-20 lg:px-40 py-8"
+      >
+        <!-- Breadcrumbs -->
+        <nav
+          class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mb-8"
+        >
+          <a class="hover:text-primary" th:href="@{/}">Home</a>
+          <span class="material-symbols-outlined text-xs">chevron_right</span>
+          <a class="hover:text-primary" th:href="@{/products}">Products</a>
+          <span class="material-symbols-outlined text-xs">chevron_right</span>
+          <a
+            th:if="${product.category != null}"
+            class="hover:text-primary"
+            th:href="@{/products(categoryId=${product.category.id})}"
+            th:text="${product.category.name}"
+            >Category</a
+          >
+          <span
+            th:if="${product.category != null}"
+            class="material-symbols-outlined text-xs"
+            >chevron_right</span
+          >
+          <span
+            class="text-slate-900 dark:text-slate-100 font-medium"
+            th:text="${product.name}"
+            >Product Name</span
+          >
+        </nav>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
+          <!-- Left: Image Gallery -->
+          <div class="space-y-4">
+            <!-- Main Image Display -->
+            <div
+              class="aspect-[4/6] w-[90%] rounded-xl overflow-hidden bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 relative group"
+            >
+              <!-- Main product image (shown when no gallery or as first slide) -->
+              <img
+                id="mainImage"
+                th:if="${product.imageUrl != null && !product.imageUrl.isEmpty()}"
+                th:src="@{${'/' + product.imageUrl}}"
+                th:alt="${product.name}"
+                class="w-full h-full object-cover transition-opacity duration-500"
+              />
+              <div
+                th:unless="${product.imageUrl != null && !product.imageUrl.isEmpty()}"
+                class="w-full h-full flex items-center justify-center bg-slate-100 dark:bg-slate-900"
+              >
+                <span class="material-symbols-outlined text-slate-300 text-8xl"
+                  >image</span
+                >
+              </div>
+
+              <!-- Prev / Next Arrows -->
+              <button
+                onclick="prevSlide()"
+                class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 dark:bg-slate-800/80 backdrop-blur rounded-full shadow-lg flex items-center justify-center text-slate-700 dark:text-slate-200 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white dark:hover:bg-slate-700"
+              >
+                <span class="material-symbols-outlined">chevron_left</span>
+              </button>
+              <button
+                onclick="nextSlide()"
+                class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 dark:bg-slate-800/80 backdrop-blur rounded-full shadow-lg flex items-center justify-center text-slate-700 dark:text-slate-200 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white dark:hover:bg-slate-700"
+              >
+                <span class="material-symbols-outlined">chevron_right</span>
+              </button>
+
+              <!-- Slide Counter -->
+              <div
+                id="slideCounter"
+                class="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-black/50 backdrop-blur rounded-full text-white text-xs font-medium"
+              >
+                1 / 1
+              </div>
+            </div>
+
+            <!-- Thumbnails Row -->
+            <div class="flex gap-3 overflow-x-auto pb-1">
+              <!-- Main image thumbnail -->
+              <div
+                th:if="${product.imageUrl != null && !product.imageUrl.isEmpty()}"
+                class="gallery-thumb flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 border-primary cursor-pointer transition-all hover:opacity-80"
+                onclick="goToSlide(0)"
+              >
+                <img
+                  th:src="@{${'/' + product.imageUrl}}"
+                  th:alt="${product.name}"
+                  class="w-full h-full object-cover"
+                />
+              </div>
+              <!-- Gallery image thumbnails -->
+              <div
+                th:if="${product.galleryImages != null && !product.galleryImages.isEmpty()}"
+                th:each="imageUrl, iterStat : ${#strings.arraySplit(product.galleryImages, ',')}"
+                class="gallery-thumb flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 border-slate-200 dark:border-slate-700 cursor-pointer transition-all hover:opacity-80"
+                th:onclick="'goToSlide(' + (${iterStat.index} + 1) + ')'"
+              >
+                <img
+                  th:src="@{${'/' + #strings.trim(imageUrl)}}"
+                  th:alt="${product.name + ' - Image ' + (iterStat.index + 1)}"
+                  class="w-full h-full object-cover"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Product Info -->
+          <div class="flex flex-col">
+            <div class="mb-6">
+              <span
+                th:if="${product.quantity > 0}"
+                class="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider mb-3"
+                >In Stock</span
+              >
+              <span
+                th:unless="${product.quantity > 0}"
+                class="inline-block px-3 py-1 rounded-full bg-red-100 text-red-600 text-xs font-bold uppercase tracking-wider mb-3"
+                >Out of Stock</span
+              >
+              <h1
+                class="text-4xl font-black text-slate-900 dark:text-slate-100 leading-tight mb-2"
+                th:text="${product.name}"
+              >
+                Product Name
+              </h1>
+              <div class="flex items-center gap-4 mb-4">
+                <div class="flex text-yellow-400">
+                  <span class="material-symbols-outlined text-sm fill-current"
+                    >star</span
+                  >
+                  <span class="material-symbols-outlined text-sm fill-current"
+                    >star</span
+                  >
+                  <span class="material-symbols-outlined text-sm fill-current"
+                    >star</span
+                  >
+                  <span class="material-symbols-outlined text-sm fill-current"
+                    >star</span
+                  >
+                  <span class="material-symbols-outlined text-sm"
+                    >star_half</span
+                  >
+                </div>
+                <span class="text-slate-500 text-sm">(0 reviews)</span>
+              </div>
+              <p
+                class="text-3xl font-bold text-primary"
+                th:text="'$' + ${#numbers.formatDecimal(product.price, 1, 2)}"
+              >
+                $0.00
+              </p>
+            </div>
+
+            <p
+              class="text-slate-600 dark:text-slate-400 text-lg leading-relaxed mb-8"
+              th:text="${product.description != null ? product.description : 'No description available'}"
+            >
+              Product description goes here.
+            </p>
+
+            <!-- Category Badge -->
+            <div class="mb-6" th:if="${product.category != null}">
+              <p
+                class="text-sm font-bold text-slate-900 dark:text-slate-100 mb-3"
+              >
+                Category
+              </p>
+              <a
+                th:href="@{/products(categoryId=${product.category.id})}"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 text-sm font-medium hover:border-primary hover:text-primary transition-all"
+              >
+                <span class="material-symbols-outlined text-sm">label</span>
+                <span th:text="${product.category.name}">Category</span>
+              </a>
+            </div>
+
+            <!-- Quantity and Add to Cart -->
+            <form
+              th:action="@{/cart/add}"
+              method="post"
+              class="flex flex-wrap gap-4 mt-auto"
+            >
+              <input type="hidden" name="productId" th:value="${product.id}" />
+
+              <div
+                class="flex items-center border border-slate-200 dark:border-slate-700 rounded-lg h-14 bg-white dark:bg-slate-800"
+              >
+                <button
+                  type="button"
+                  class="px-4 text-slate-500 hover:text-primary"
+                  onclick="decrementQty()"
+                >
+                  <span class="material-symbols-outlined">remove</span>
+                </button>
+                <input
+                  id="quantity"
+                  name="quantity"
+                  class="w-12 text-center border-none bg-transparent focus:ring-0 text-slate-900 dark:text-slate-100 font-bold"
+                  type="number"
+                  value="1"
+                  min="1"
+                  th:max="${product.quantity}"
+                />
+                <button
+                  type="button"
+                  class="px-4 text-slate-500 hover:text-primary"
+                  onclick="incrementQty()"
+                >
+                  <span class="material-symbols-outlined">add</span>
+                </button>
+              </div>
+              <button
+                type="submit"
+                th:disabled="${product.quantity <= 0}"
+                class="flex-1 bg-primary text-white px-8 py-4 rounded-lg font-bold text-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 disabled:bg-slate-400 disabled:cursor-not-allowed"
+              >
+                <span class="material-symbols-outlined">shopping_cart</span>
+                <span th:if="${product.quantity > 0}">Add to Cart</span>
+                <span th:unless="${product.quantity > 0}">Out of Stock</span>
+              </button>
+            </form>
+
+            <div class="mt-6 flex items-center gap-6 text-sm text-slate-500">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-green-500"
+                  >local_shipping</span
+                >
+                Free Delivery
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-green-500"
+                  >verified</span
+                >
+                1 Year Warranty
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-blue-500"
+                  >inventory_2</span
+                >
+                <span th:text="${product.quantity} + ' in stock'">Stock</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detailed Description -->
+        <div class="border-t border-slate-200 dark:border-slate-800 pt-16">
+          <div class="max-w-3xl">
+            <h2
+              class="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-6"
+            >
+              Product Details
+            </h2>
+            <div
+              class="prose prose-slate dark:prose-invert max-w-none space-y-4"
+            >
+              <p
+                class="text-slate-600 dark:text-slate-400 leading-relaxed"
+                th:text="${product.description}"
+              >
+                Product description and details go here.
+              </p>
+              <ul class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 mt-8">
+                <li
+                  class="flex items-center gap-3 text-slate-600 dark:text-slate-400"
+                >
+                  <span class="material-symbols-outlined text-primary text-sm"
+                    >check_circle</span
+                  >
+                  <span
+                    >Price:
+                    <span
+                      class="font-semibold"
+                      th:text="'$' + ${#numbers.formatDecimal(product.price, 1, 2)}"
+                      >$0.00</span
+                    ></span
+                  >
+                </li>
+                <li
+                  class="flex items-center gap-3 text-slate-600 dark:text-slate-400"
+                >
+                  <span class="material-symbols-outlined text-primary text-sm"
+                    >check_circle</span
+                  >
+                  <span
+                    >Stock:
+                    <span
+                      class="font-semibold"
+                      th:text="${product.quantity} + ' units'"
+                      >0 units</span
+                    ></span
+                  >
+                </li>
+                <li
+                  th:if="${product.category != null}"
+                  class="flex items-center gap-3 text-slate-600 dark:text-slate-400"
+                >
+                  <span class="material-symbols-outlined text-primary text-sm"
+                    >check_circle</span
+                  >
+                  <span
+                    >Category:
+                    <span
+                      class="font-semibold"
+                      th:text="${product.category.name}"
+                      >Category</span
+                    ></span
+                  >
+                </li>
+                <li
+                  class="flex items-center gap-3 text-slate-600 dark:text-slate-400"
+                >
+                  <span class="material-symbols-outlined text-primary text-sm"
+                    >check_circle</span
+                  >
+                  <span
+                    >Views:
+                    <span
+                      class="font-semibold"
+                      th:text="${product.view != null ? product.view : 0}"
+                      >0</span
+                    ></span
+                  >
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Related Products -->
+        <div
+          class="mt-20 pb-12"
+          th:if="${relatedProducts != null && !relatedProducts.isEmpty()}"
+        >
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-slate-100">
+              Related Products
+            </h2>
+            <a
+              th:if="${product.category != null}"
+              th:href="@{/products(categoryId=${product.category.id})}"
+              class="text-sm text-primary font-semibold hover:underline"
+              >View All</a
+            >
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Related Product Card -->
+            <div
+              th:each="related : ${relatedProducts}"
+              class="group bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden hover:shadow-lg transition-all cursor-pointer"
+              onclick="window.location.href = this.getAttribute('data-url')"
+              th:attr="data-url=@{/products/{id}(id=${related.id})}"
+            >
+              <div
+                class="aspect-[4/5] w-full bg-slate-50 dark:bg-slate-900 relative overflow-hidden"
+              >
+                <img
+                  th:if="${related.imageUrl != null && !related.imageUrl.isEmpty()}"
+                  th:src="@{${'/' + related.imageUrl}}"
+                  th:alt="${related.name}"
+                  class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                />
+                <div
+                  th:unless="${related.imageUrl != null && !related.imageUrl.isEmpty()}"
+                  class="w-full h-full flex items-center justify-center"
+                >
+                  <span
+                    class="material-symbols-outlined text-slate-300 text-6xl"
+                    >image</span
+                  >
+                </div>
+                <button
+                  class="absolute top-3 right-3 p-2 bg-white dark:bg-slate-800 rounded-full shadow-md text-slate-400 hover:text-red-500 transition-colors"
+                  onclick="event.stopPropagation()"
+                >
+                  <span class="material-symbols-outlined text-lg"
+                    >favorite_border</span
+                  >
+                </button>
+              </div>
+              <div class="p-4">
+                <h3
+                  class="font-bold text-slate-900 dark:text-slate-100 mb-1 text-base truncate"
+                  th:text="${related.name}"
+                >
+                  Product Name
+                </h3>
+                <p
+                  class="text-xs text-slate-500 mb-3"
+                  th:text="${related.category != null ? related.category.name : 'Uncategorized'}"
+                >
+                  Category
+                </p>
+                <div class="flex items-center justify-between">
+                  <span
+                    class="text-lg font-bold text-primary"
+                    th:text="'$' + ${#numbers.formatDecimal(related.price, 1, 2)}"
+                    >$0.00</span
+                  >
+                  <button
+                    class="p-2 bg-primary text-white rounded-lg hover:bg-blue-700 transition-all shadow-sm"
+                    onclick="event.stopPropagation()"
+                    title="Add to cart"
+                  >
+                    <span class="material-symbols-outlined text-base"
+                      >shopping_cart</span
+                    >
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Footer -->
+      <footer
+        class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-12"
+      >
+        <div
+          class="max-w-[1280px] mx-auto px-6 md:px-20 lg:px-40 grid grid-cols-1 md:grid-cols-4 gap-12"
+        >
+          <div class="col-span-1 md:col-span-1">
+            <div class="flex items-center gap-2 text-primary mb-6">
+              <span class="material-symbols-outlined text-2xl font-bold"
+                >shopping_basket</span
+              >
+              <h2
+                class="text-slate-900 dark:text-slate-100 text-lg font-black tracking-tight"
+              >
+                ShopSpring
+              </h2>
+            </div>
+            <p class="text-slate-500 text-sm leading-relaxed">
+              Your one-stop destination for premium electronics and lifestyle
+              products.
+            </p>
+          </div>
+          <div>
+            <h4
+              class="font-bold text-slate-900 dark:text-slate-100 mb-6 uppercase text-xs tracking-widest"
+            >
+              Shop
+            </h4>
+            <ul class="space-y-4 text-sm text-slate-500">
+              <li>
+                <a
+                  class="hover:text-primary transition-colors"
+                  th:href="@{/products}"
+                  >Products</a
+                >
+              </li>
+              <li>
+                <a class="hover:text-primary transition-colors" href="#"
+                  >Deals</a
+                >
+              </li>
+              <li>
+                <a class="hover:text-primary transition-colors" href="#"
+                  >New Arrivals</a
+                >
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h4
+              class="font-bold text-slate-900 dark:text-slate-100 mb-6 uppercase text-xs tracking-widest"
+            >
+              Support
+            </h4>
+            <ul class="space-y-4 text-sm text-slate-500">
+              <li>
+                <a class="hover:text-primary transition-colors" href="#"
+                  >Shipping Policy</a
+                >
+              </li>
+              <li>
+                <a class="hover:text-primary transition-colors" href="#"
+                  >Returns &amp; Refunds</a
+                >
+              </li>
+              <li>
+                <a class="hover:text-primary transition-colors" href="#"
+                  >Help Center</a
+                >
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h4
+              class="font-bold text-slate-900 dark:text-slate-100 mb-6 uppercase text-xs tracking-widest"
+            >
+              Newsletter
+            </h4>
+            <div class="flex gap-2">
+              <input
+                class="flex-1 bg-slate-100 dark:bg-slate-800 border-none rounded-lg text-sm px-4"
+                placeholder="Email"
+                type="email"
+              />
+              <button
+                class="bg-primary text-white p-2 rounded-lg hover:bg-blue-700"
+              >
+                <span class="material-symbols-outlined text-sm">send</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div
+          class="max-w-[1280px] mx-auto px-6 md:px-20 lg:px-40 mt-12 pt-8 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center text-xs text-slate-400"
+        >
+          <p>© 2024 ShopSpring Inc. All rights reserved.</p>
+          <div class="flex gap-4">
+            <a class="hover:text-primary" href="#">Terms</a>
+            <a class="hover:text-primary" href="#">Privacy</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      // ===== Quantity Controls =====
+      function incrementQty() {
+        const input = document.getElementById("quantity");
+        const max = parseInt(input.max) || 999;
+        if (parseInt(input.value) < max) {
+          input.value = parseInt(input.value) + 1;
+        }
+      }
+
+      function decrementQty() {
+        const input = document.getElementById("quantity");
+        if (parseInt(input.value) > 1) {
+          input.value = parseInt(input.value) - 1;
+        }
+      }
+
+      // ===== Image Gallery Slider =====
+      const allImages = [];
+      let currentSlide = 0;
+      let autoSlideInterval = null;
+
+      // Collect all image URLs from thumbnails
+      document.addEventListener("DOMContentLoaded", function () {
+        const thumbs = document.querySelectorAll(".gallery-thumb img");
+        thumbs.forEach(function (img) {
+          allImages.push(img.src);
+        });
+
+        if (allImages.length > 1) {
+          updateSlideCounter();
+          startAutoSlide();
+        } else if (allImages.length <= 1) {
+          // Hide counter and arrows if only 1 image
+          const counter = document.getElementById("slideCounter");
+          if (counter) counter.style.display = "none";
+        }
+      });
+
+      function goToSlide(index) {
+        if (allImages.length === 0) return;
+        currentSlide = index;
+        const mainImg = document.getElementById("mainImage");
+        if (mainImg) {
+          mainImg.style.opacity = "0";
+          setTimeout(function () {
+            mainImg.src = allImages[currentSlide];
+            mainImg.style.opacity = "1";
+          }, 200);
+        }
+        updateThumbnailHighlight();
+        updateSlideCounter();
+        resetAutoSlide();
+      }
+
+      function nextSlide() {
+        if (allImages.length === 0) return;
+        goToSlide((currentSlide + 1) % allImages.length);
+      }
+
+      function prevSlide() {
+        if (allImages.length === 0) return;
+        goToSlide((currentSlide - 1 + allImages.length) % allImages.length);
+      }
+
+      function updateThumbnailHighlight() {
+        const thumbs = document.querySelectorAll(".gallery-thumb");
+        thumbs.forEach(function (thumb, i) {
+          if (i === currentSlide) {
+            thumb.classList.remove("border-slate-200", "dark:border-slate-700");
+            thumb.classList.add("border-primary");
+          } else {
+            thumb.classList.remove("border-primary");
+            thumb.classList.add("border-slate-200", "dark:border-slate-700");
+          }
+        });
+      }
+
+      function updateSlideCounter() {
+        const counter = document.getElementById("slideCounter");
+        if (counter && allImages.length > 1) {
+          counter.textContent = currentSlide + 1 + " / " + allImages.length;
+        }
+      }
+
+      function startAutoSlide() {
+        if (allImages.length <= 1) return;
+        autoSlideInterval = setInterval(function () {
+          nextSlide();
+        }, 4000); // Chuyển ảnh mỗi 4 giây
+      }
+
+      function resetAutoSlide() {
+        clearInterval(autoSlideInterval);
+        startAutoSlide();
+      }
+    </script>
+  </body>
+</html>
